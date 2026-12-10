@@ -254,6 +254,21 @@ A typical investigation in this lab looks like this:
 
 That workflow is the real value of the project.
 
+## Interpreting the evidence
+
+The response code is useful only when it is read alongside the request and the service logs. A practical investigation separates four questions:
+
+1. **Is the client request valid?** Malformed XML, missing fields and invalid quantities describe the request received by the backend. An unsupported content type can be rejected by the gateway before proxying, or independently by the backend when it is called directly. It should be corrected or reproduced before changing service code.
+2. **Did the edge reject the request?** Missing or invalid API keys and rate limits are gateway decisions. A backend log should not be expected for a request rejected at this point.
+3. **Did the gateway reach the backend?** A `502` indicates that the gateway could not use the backend, while a `504` indicates that the upstream response exceeded the gateway timeout. The gateway log, backend availability and shared request ID help separate those cases.
+4. **What happened inside the backend?** Controlled dependency failures and exceptions produce `503` and `500` responses. The backend log and the propagated `X-Request-ID` provide the supporting evidence.
+
+The same `415 Unsupported Media Type` status therefore does not identify its source by itself. Use the request path, the response details, the shared `X-Request-ID` and the relevant gateway or backend logs to establish which component generated it.
+
+This distinction prevents a transport-success response from being mistaken for a valid application result. A `201 Created` proves that the demonstrated request completed through the gateway and backend; it does not establish durable storage, production capacity or resilience outside the tested scenario.
+
+The project uses three different kinds of evidence. The response table and pytest results are demonstrated outcomes from recorded local runs. The failure-mode headers are deliberate simulations used to make upstream problems repeatable. The troubleshooting workflow is a suggested support procedure, not a claim that every possible client, network or service failure has been tested. The backend deliberately stores orders in memory, the services are intended for local demonstration, and no production deployment or unattended operational process is claimed.
+
 ## Skills demonstrated
 
 - API troubleshooting
